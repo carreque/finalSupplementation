@@ -1,0 +1,12 @@
+{
+            alert = "AlwaysFiringTestAlert"
+            expr  = "vector(1)"
+            for   = "0m"
+            labels = { 
+                severity = "info"
+            }
+            annotations = {
+              summary     = "Test alert — email notifications are working"
+              description = "This alert always fires. Delete it from the PrometheusRule once you have confirmed email delivery."
+    }
+}

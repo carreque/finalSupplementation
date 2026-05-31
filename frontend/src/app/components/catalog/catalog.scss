@@ -1,0 +1,32 @@
+.card-img-top {
+    height: 240px;
+    object-fit: contain;
+    background-color: #fff;
+    padding: 0.5rem;
+}
+
+.stars {
+    display: flex;
+    gap: 2px;
+    font-size: 1.3rem;
+}
+
+.star {
+    position: relative;
+    color: lightgray; // por defecto vacía
+}
+
+/* ⭐ Estrella llena */
+.star.filled {
+    color: gold;
+}
+
+/* ⭐ Media estrella */
+.star .half {
+    position: absolute;
+    overflow: hidden;
+    width: 50%;
+    top: 0;
+    left: 0;
+    color: gold;
+}

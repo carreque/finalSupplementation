@@ -1,0 +1,96 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.global.name }}
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ .Values.global.name }}
+    app.kubernetes.io/instance: {{ .Values.global.name }}
+    app.kubernetes.io/version: {{ .Chart.Version }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Values.global.name }}
+      app.kubernetes.io/instance: {{ .Values.global.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.global.name }}
+        app.kubernetes.io/name: {{ .Values.global.name }}
+        app.kubernetes.io/instance: {{ .Values.global.name }}
+        app.kubernetes.io/stage: {{ .Values.global.environment }}
+        app.kubernetes.io/version: {{ .Chart.Version }}
+    spec:
+      serviceAccountName: {{ .Values.global.name }}
+      containers:
+        - name: {{ .Values.global.name }}
+          image: "{{ .Values.ecrRepo }}:{{ .Values.imageTag }}"
+          ports:
+            - containerPort: 8280
+              protocol: TCP
+            - name: management
+              containerPort: 18280
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: management
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: management
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: prod
+            - name: DB_HOST
+              value: {{ .Values.db.host | quote }}
+            - name: DB_PORT
+              value: {{ .Values.db.port | quote }}
+            - name: DB_NAME
+              value: {{ .Values.db.name | quote }}
+            - name: DB_USERNAME
+              value: {{ .Values.db.username | quote }}
+            - name: SERVER_PORT
+              value: "8280"
+          resources:
+            limits:
+              cpu: {{ .Values.containers.resources.limits.cpu }}
+              memory: {{ .Values.containers.resources.limits.memory }}
+            requests:
+              cpu: {{ .Values.containers.resources.requests.cpu }}
+              memory: {{ .Values.containers.resources.requests.memory }}
+          volumeMounts:
+            - name: jvm-logs
+              mountPath: /home/logs/jvm
+            - name: tmp
+              mountPath: /tmp
+          terminationMessagePath: /dev/termination-log
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+      restartPolicy: Always
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - name: jvm-logs
+          emptyDir: { }
+        - name: tmp
+          emptyDir: { }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: {{ .Values.global.name }}

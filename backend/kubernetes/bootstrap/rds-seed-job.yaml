@@ -1,0 +1,76 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: rds-seed
+  labels:
+    app.kubernetes.io/name: rds-seed
+    app.kubernetes.io/component: db-seed
+spec:
+  backoffLimit: 5
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rds-seed
+    spec:
+      restartPolicy: Never
+      # Reuse the app's IRSA role. masterUsername now authenticates via IAM only
+      # (the rds_iam grant disables password auth), and this role has rds-db:connect.
+      serviceAccountName: fp-be
+      # Connection params come from the fp-db-conn configmap created by finalDeployment.bat
+      # (built from the live RDS endpoint). The password is an IAM auth token generated at runtime.
+      volumes:
+        - name: seed
+          configMap:
+            name: fp-seed
+        - name: token
+          emptyDir: {}
+      initContainers:
+        - name: gen-token
+          image: amazon/aws-cli:latest
+          envFrom:
+            - configMapRef:
+                name: fp-db-conn
+          volumeMounts:
+            - name: token
+              mountPath: /token
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              echo "Generating RDS IAM auth token for $PGUSER@$PGHOST..."
+              aws rds generate-db-auth-token \
+                --hostname "$PGHOST" \
+                --port "$PGPORT" \
+                --region "$AWS_REGION" \
+                --username "$PGUSER" > /token/pgpass
+      containers:
+        - name: psql
+          image: postgres:17
+          envFrom:
+            - configMapRef:
+                name: fp-db-conn
+          volumeMounts:
+            - name: seed
+              mountPath: /seed
+              readOnly: true
+            - name: token
+              mountPath: /token
+              readOnly: true
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              export PGPASSWORD="$(cat /token/pgpass)"
+              echo "Checking whether $PGDATABASE is already seeded..."
+              COUNT=$(psql -tAc "SELECT count(*) FROM product")
+              COUNT=$(echo "$COUNT" | tr -d '[:space:]')
+              if [ "$COUNT" = "0" ]; then
+                echo "Empty database, seeding from /seed/data.sql..."
+                psql -1 -v ON_ERROR_STOP=1 -f /seed/data.sql
+                echo "Seed complete."
+              else
+                echo "Database already has $COUNT products; skipping seed."
+              fi

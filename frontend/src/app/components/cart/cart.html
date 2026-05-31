@@ -1,0 +1,92 @@
+<div class="container py-4">
+  <h2 class="fw-bold mb-4">Carrito de compra</h2>
+
+  @if (cartService.cartItems().length === 0) {
+    <div class="text-center py-5 text-muted">
+      <p class="fs-5">Tu carrito está vacío.</p>
+      <a [routerLink]="['']" class="btn btn-primary">Seguir comprando</a>
+    </div>
+  }
+
+  @if (cartService.cartItems().length > 0) {
+    <div class="row g-4">
+
+      <!-- ITEMS LIST -->
+      <div class="col-12 col-lg-8">
+        @for (item of cartService.cartItems(); track item.product.id + (item.selectedSize ?? '')) {
+          <div class="card mb-3">
+            <div class="card-body">
+              <div class="row align-items-center g-3">
+
+                <div class="col-12 col-md-5">
+                  <h6 class="mb-1 fw-semibold">{{ item.product.name }}</h6>
+                  <span class="badge bg-secondary text-capitalize">{{ item.type }}</span>
+                  @if (isClothes(item) && item.selectedSize) {
+                    <span class="ms-2 text-muted small">Talla: {{ item.selectedSize }}</span>
+                  }
+                </div>
+
+                <div class="col-6 col-md-3 text-center">
+                  <label class="form-label small mb-1">Cantidad</label>
+                  <input
+                    type="number"
+                    class="form-control form-control-sm w-75 mx-auto"
+                    [value]="item.quantity"
+                    min="1"
+                    [disabled]="cartService.loading()"
+                    (change)="onQuantityChange(item, $event)"
+                  >
+                </div>
+
+                <div class="col-6 col-md-3 text-end">
+                  <p class="mb-0 text-primary fw-semibold">
+                    {{ (item.product.price * item.quantity).toFixed(2) }} €
+                  </p>
+                  <span class="text-muted small">{{ item.product.price }} € / ud.</span>
+                </div>
+
+                <div class="col-12 col-md-1 text-end">
+                  <button
+                    class="btn btn-sm btn-outline-danger"
+                    [disabled]="cartService.loading()"
+                    (click)="remove(item)">
+                    ✕
+                  </button>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- ORDER SUMMARY -->
+      <div class="col-12 col-lg-4">
+        <div class="card">
+          <div class="card-body">
+            <h5 class="card-title fw-bold">Resumen del pedido</h5>
+            <hr>
+            <div class="d-flex justify-content-between mb-2">
+              <span>Artículos ({{ cartService.itemCount() }})</span>
+              <span>{{ cartService.total().toFixed(2) }} €</span>
+            </div>
+            <div class="d-flex justify-content-between mb-3 fw-bold fs-5">
+              <span>Total</span>
+              <span class="text-primary">{{ cartService.total().toFixed(2) }} €</span>
+            </div>
+            <div class="d-grid gap-2">
+              <button
+                class="btn btn-danger btn-lg"
+                [disabled]="cartService.loading()"
+                (click)="clearCart()">
+                @if (cartService.loading()) { Procesando... } @else { Finalizar compra }
+              </button>
+              <a [routerLink]="['']" class="btn btn-outline-secondary">Seguir comprando</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  }
+</div>

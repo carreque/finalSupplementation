@@ -1,0 +1,51 @@
+<div class="container mt-5">
+    <div class="row m-5">
+        <app-searchbar (searchChange)="searchProducts($event)"></app-searchbar>
+    </div>
+    <div class="row mt-5 mb-5">
+        <app-filter (filtersChange)="applyFilters($event)"></app-filter>
+    </div>
+    <div class="row">
+        @if (catalogProducts().length === 0) {
+            <p>No hay productos</p>
+        }
+        @for (product of catalogProducts(); track product.id){
+        <div class="col-12 col-sm-6 col-md-4 col-lg-3 d-flex p-2">
+            <div class="card w-100">
+                <img [src]="getImage(product)" class="card-img-top" [alt]="product.name">
+                <div class="card-body d-flex flex-column">
+                    
+                    <h5 class="card-title">{{ product.name }}</h5>
+
+                    <!-- ⭐ Sistema de estrellas -->
+                    <div class="mb-2 stars">
+                        @for (star of [1,2,3,4,5]; track $index) {
+                            <span 
+                                class="star"
+                                [class.filled]="star <= getFullStars(getRating(product.review))"
+                            >
+                                @if (star <= getFullStars(getRating(product.review))) {
+                                    ★
+                                } 
+                                @else if (
+                                    star === getFullStars(getRating(product.review)) + 1 
+                                    && hasHalfStar(getRating(product.review))
+                                ) {
+                                    <span class="half">★</span>☆
+                                } 
+                                @else {
+                                    ☆
+                                }
+                            </span>
+                        }
+                    </div>
+
+                    <p class="card-text">{{ product.description }}</p>
+                    <p class="card-text">{{ product.price }} €</p>
+                    <a [routerLink]="['/product', product.id]" [queryParams]="{ type: product.type }" class="btn btn-primary mt-auto">Ver más</a>
+                </div>
+            </div>
+        </div>
+        }
+    </div>   
+</div>

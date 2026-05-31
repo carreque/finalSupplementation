@@ -1,0 +1,33 @@
+﻿global:
+  environment: dev
+
+db:
+  host: "final-supplementation.cpimme26gsrh.us-east-1.rds.amazonaws.com"
+  port: "5432"
+  name: "final_supplementation"
+  username: "masterUsername"
+
+serviceAccount:
+  roleArn: "arn:aws:iam::590184028094:role/final-supplementation-app-rds-role"
+
+containers:
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+      ephemeral:
+        storage: 256Mi
+    limits:
+      cpu: 1
+      memory: 1536Mi
+
+autoscaling:
+  minReplicas: 2
+  maxReplicas: 4
+  averageCPUUtilization: 70
+
+ingress:
+  scheme: internet-facing
+  host: "api.carloscloudengineer.com"
+  certificateArn: "arn:aws:acm:us-east-1:590184028094:certificate/ed9b6c2a-7d40-4901-9284-a57ff0ab6c75"
+  groupName: bootcamp-dev

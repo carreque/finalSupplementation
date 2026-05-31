@@ -1,0 +1,8 @@
+global:
+  name: fp-ui
+  namespace: bootcamp
+
+ingress:
+  scheme: internet-facing
+  host: ""
+  certificateArn: ""

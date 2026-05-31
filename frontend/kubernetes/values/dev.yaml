@@ -1,0 +1,23 @@
+﻿global:
+  environment: dev
+
+containers:
+  resources:
+    requests:
+      cpu: 150m
+      memory: 128Mi
+      ephemeral:
+        storage: 256Mi
+    limits:
+      #cpu: 500m to avoid CFS Issue
+      memory: 256Mi
+
+autoscaling:
+  minReplicas: 2
+  maxReplicas: 4
+  averageCPUUtilization: 70
+
+ingress:
+  host: "carloscloudengineer.com"
+  certificateArn: "arn:aws:acm:us-east-1:590184028094:certificate/ed9b6c2a-7d40-4901-9284-a57ff0ab6c75"
+  groupName: bootcamp-dev

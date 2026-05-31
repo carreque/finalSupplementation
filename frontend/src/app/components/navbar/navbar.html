@@ -1,0 +1,56 @@
+<nav class="navbar navbar-expand-lg" style="background-color: #e3f2fd;">
+  <div class="container-fluid">
+    <span class="navbar-brand" href="#">FSP</span>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+
+        <li class="nav-item">
+          <a [routerLink]="['']" class="nav-link active" aria-current="page">Home</a>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            Supplementation
+          </a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" [routerLink]="['']" [queryParams]="{ type: 'vitamin' }">Vitamin</a></li>
+            <li><a class="dropdown-item" [routerLink]="['']" [queryParams]="{ type: 'creatine' }">Creatine</a></li>
+            <li><a class="dropdown-item" [routerLink]="['']" [queryParams]="{ type: 'workout' }">Workout</a></li>
+          </ul>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            Protein
+          </a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" [routerLink]="['']" [queryParams]="{ type: 'protein-whey' }">Protein Whey</a></li>
+            <li><a class="dropdown-item" [routerLink]="['']" [queryParams]="{ type: 'protein-isolate' }">Protein Isolate</a></li>
+          </ul>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            Clothes
+          </a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" [routerLink]="['']" [queryParams]="{ type: 'hoodie' }">Hoodies</a></li>
+            <li><a class="dropdown-item" [routerLink]="['']" [queryParams]="{ type: 'tshirt' }">T-shirts</a></li>
+            <li><a class="dropdown-item" [routerLink]="['']" [queryParams]="{ type: 'trouser' }">Trousers</a></li>
+          </ul>
+        </li>
+      </ul>
+      <div class="d-flex align-items-center gap-2">
+        <a [routerLink]="['/orders']" class="btn btn-outline-secondary">Orders</a>
+        <a [routerLink]="['/cart']" class="btn btn-outline-primary position-relative">
+          🛒
+          @if (cartService.itemCount() > 0) {
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+              {{ cartService.itemCount() }}
+            </span>
+          }
+        </a>
+      </div>
+    </div>
+  </div>
+</nav>

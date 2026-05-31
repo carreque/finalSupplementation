@@ -1,0 +1,66 @@
+# One-time, DESTRUCTIVE reset. Drops and recreates the public schema so the
+# seed job can repopulate a clean data set. Run manually (NOT part of the
+# deploy script), then re-run finalDeployment.bat:
+#   kubectl apply -f kubernetes/bootstrap/rds-reset-job.yaml -n bootcamp
+#   kubectl wait --for=condition=complete --timeout=120s job/rds-reset -n bootcamp
+# Requires the fp-be service account and the fp-db-conn configmap to exist
+# (both are created by a finalDeployment.bat run).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: rds-reset
+  labels:
+    app.kubernetes.io/name: rds-reset
+    app.kubernetes.io/component: db-reset
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rds-reset
+    spec:
+      restartPolicy: Never
+      serviceAccountName: fp-be
+      volumes:
+        - name: token
+          emptyDir: {}
+      initContainers:
+        - name: gen-token
+          image: amazon/aws-cli:latest
+          envFrom:
+            - configMapRef:
+                name: fp-db-conn
+          volumeMounts:
+            - name: token
+              mountPath: /token
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              echo "Generating RDS IAM auth token for $PGUSER@$PGHOST..."
+              aws rds generate-db-auth-token \
+                --hostname "$PGHOST" \
+                --port "$PGPORT" \
+                --region "$AWS_REGION" \
+                --username "$PGUSER" > /token/pgpass
+      containers:
+        - name: psql
+          image: postgres:17
+          envFrom:
+            - configMapRef:
+                name: fp-db-conn
+          volumeMounts:
+            - name: token
+              mountPath: /token
+              readOnly: true
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              export PGPASSWORD="$(cat /token/pgpass)"
+              echo "Dropping and recreating schema public on $PGDATABASE..."
+              psql -1 -v ON_ERROR_STOP=1 -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+              echo "Reset complete."

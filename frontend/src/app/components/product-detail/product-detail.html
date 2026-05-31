@@ -1,0 +1,287 @@
+<div class="container py-4">
+
+  @if (loading()) {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="alert alert-danger">
+      Could not load the product. Please try again later.
+    </div>
+  }
+
+  @if (!loading() && !error() && product()) {
+
+  <!-- TOP: PRODUCT DETAIL -->
+  <div class="row g-4">
+
+    <!-- IMAGES -->
+    <div class="col-12 col-md-6">
+
+      <div class="bg-light p-3 rounded">
+        <img [src]="mainImage()" class="img-fluid rounded" alt="{{ product().name }}">
+      </div>
+
+      <!-- thumbnails -->
+      @if (images().thumbnails.length > 0) {
+        <div class="d-flex gap-2 mt-3">
+          @for (thumb of images().thumbnails; track thumb) {
+            <img
+              [src]="thumb"
+              class="img-thumbnail"
+              style="width:80px; cursor:pointer;"
+              [class.border-primary]="mainImage() === thumb"
+              (click)="selectImage(thumb)">
+          }
+        </div>
+      }
+
+    </div>
+
+    <!-- INFO -->
+    <div class="col-12 col-md-6">
+
+      <h2 class="fw-bold">{{ product().name }}</h2>
+
+      <!-- price + rating -->
+      <div class="d-flex align-items-center gap-3 my-2">
+        <h4 class="text-primary mb-0">{{ product().price }} €</h4>
+        <div>
+          @for (star of [1,2,3,4,5]; track $index) {
+            @if (star <= getFullStars(product().review)) {
+              <span class="text-warning">★</span>
+            } @else if (star === getFullStars(product().review) + 1 && hasHalfStar(product().review)) {
+              <span class="text-warning">★</span>
+            } @else {
+              <span class="text-muted">☆</span>
+            }
+          }
+          <span class="text-muted ms-1">({{ product().review }})</span>
+        </div>
+      </div>
+
+      <p class="text-muted">{{ product().description }}</p>
+
+      <hr>
+
+      <!-- SIZE (clothes only) -->
+      @if (isClothes()) {
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Talla</label>
+          <div class="d-flex gap-2 flex-wrap">
+            @for (size of ['S', 'M', 'L', 'XL', 'XXL']; track size) {
+              <button
+                class="btn"
+                [class.btn-dark]="selectedSize() === size"
+                [class.btn-outline-dark]="selectedSize() !== size"
+                (click)="selectedSize.set(size)">
+                {{ size }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- QUANTITY -->
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Cantidad</label>
+        <input
+          type="number"
+          class="form-control w-25"
+          [value]="quantity()"
+          min="1"
+          (input)="quantity.set(+$any($event.target).value)"
+        >
+      </div>
+
+      <!-- BUTTONS -->
+      <div class="d-grid gap-2">
+        <button class="btn btn-primary btn-lg" (click)="addToCart()">Añadir al carrito</button>
+        <button class="btn btn-outline-secondary">Comprar ahora</button>
+      </div>
+
+      <!-- EXTRA INFO -->
+      <ul class="list-unstyled mt-3 small text-muted">
+        <li>🚚 Envío 24/48h</li>
+        <li>🔄 Devoluciones 30 días</li>
+        <li>📦 Stock disponible</li>
+      </ul>
+
+    </div>
+  </div>
+
+  <!-- DETAILS SECTION -->
+  <div class="row mt-5">
+
+    <div class="col-12">
+
+      <ul class="nav nav-tabs">
+        <li class="nav-item">
+            <button
+            class="nav-link"
+            [class.active]="activeTab === 'description'"
+            (click)="activeTab = 'description'">
+                Descripción
+            </button>
+        </li>
+        <li class="nav-item">
+          <button
+            class="nav-link"
+            [class.active]="activeTab === 'features'"
+            (click)="activeTab = 'features'">
+                Características
+            </button>
+        </li>
+        <li class="nav-item">
+          <button
+            class="nav-link"
+            [class.active]="activeTab === 'reviews'"
+            (click)="activeTab = 'reviews'">
+                Opiniones
+            </button>
+        </li>
+      </ul>
+
+      <div class="p-3 border border-top-0">
+
+        @if(activeTab === 'description'){
+          <p>{{ product().description }}</p>
+
+          @if (isSuplement() && product().ingredients) {
+            <p><strong>Ingredients:</strong> {{ product().ingredients }}</p>
+          }
+
+          @if (productType() === 'vitamin' && product().vitamins?.length) {
+            <ul>
+              @for (v of product().vitamins; track $index) {
+                <li>{{ v }}</li>
+              }
+            </ul>
+          }
+
+          @if (productType() === 'protein') {
+            <p><strong>Flavour:</strong> {{ product().flavour }}</p>
+            <p><strong>Isolate:</strong> {{ product().isIsolate ? 'Yes' : 'No' }}</p>
+          }
+        }
+
+        @if(activeTab === 'reviews'){
+
+          <!-- FEEDBACK BLOCK -->
+          <section class="mb-4">
+            <h5 class="fw-semibold mb-3">Opiniones</h5>
+
+            @if (feedback().length) {
+              @for (f of feedback(); track f.createdAt) {
+                <div class="border rounded p-3 mb-3">
+                  <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                      <div class="fw-semibold small">{{ f.name }}</div>
+                      <span class="text-warning">
+                        @for (s of [1,2,3,4,5]; track $index) {
+                          @if (s <= f.review) { ★ } @else { <span class="text-muted">☆</span> }
+                        }
+                      </span>
+                      <p class="mb-0 small mt-1">{{ f.comment }}</p>
+                    </div>
+                    <small class="text-muted">{{ f.createdAt | date:'medium' }}</small>
+                  </div>
+                </div>
+              }
+            } @else {
+              <p class="text-muted">Aún no hay opiniones.</p>
+            }
+
+            <form [formGroup]="feedbackForm" (ngSubmit)="submitFeedback()" class="border rounded p-3 mt-3">
+              <h6 class="mb-3">Escribir una opinión</h6>
+
+              <div class="mb-2">
+                <label class="form-label small fw-semibold">Nombre</label>
+                <input type="text" class="form-control" formControlName="name">
+              </div>
+
+              <div class="mb-2">
+                <label class="form-label small fw-semibold">Puntuación</label>
+                <div class="d-flex gap-1">
+                  @for (s of [1,2,3,4,5]; track s) {
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      [class.btn-warning]="s <= feedbackForm.value.rating"
+                      [class.btn-outline-warning]="s > feedbackForm.value.rating"
+                      (click)="feedbackForm.patchValue({ rating: s })">
+                      ★
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="mb-2">
+                <label class="form-label small fw-semibold">Comentario</label>
+                <textarea class="form-control" rows="3" formControlName="text"></textarea>
+              </div>
+
+              <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm" [disabled]="feedbackForm.invalid">
+                  Publicar opinión
+                </button>
+              </div>
+            </form>
+          </section>
+
+        }
+
+        @if(activeTab === 'features'){
+          @if (product().characteristics?.length) {
+            <ul>
+              @for (c of product().characteristics; track $index) {
+                <li>{{ c }}</li>
+              }
+            </ul>
+          } @else {
+            <p class="text-muted">No hay características disponibles.</p>
+          }
+        }
+      </div>
+
+    </div>
+  </div>
+
+  <!-- RELATED PRODUCTS -->
+  <div class="mt-5">
+
+    <h5>Productos relacionados</h5>
+
+    <div class="row g-3">
+
+      <div class="col-6 col-md-3">
+        <div class="card">
+          <img src="assets/proteinWhey/proteinWheyPrincipal.png" class="card-img-top">
+          <div class="card-body">
+            <h6>Protein Whey</h6>
+            <p class="text-primary mb-0">24,95 €</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6 col-md-3">
+        <div class="card">
+          <img src="assets/proteinWhey/proteinWheyPrincipal.png" class="card-img-top">
+          <div class="card-body">
+            <h6>Shaker Pro</h6>
+            <p class="text-primary mb-0">9,95 €</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  } <!-- end @if product loaded -->
+
+</div>

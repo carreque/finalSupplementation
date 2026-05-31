@@ -1,0 +1,22 @@
+global:
+  name: fp-be
+  namespace: bootcamp
+
+service:
+  type: ClusterIP
+  port: 8280
+  managementPort: 18280
+
+ingress:
+  healthcheckPath: /swagger-ui/index.html
+  healthcheckPort: 8280 #18280
+  servicePort: 8280
+
+metrics:
+  serviceMonitor:
+    enabled: true
+    path: /actuator/prometheus
+    interval: 30s
+    scrapeTimeout: 10s
+    additionalLabels:
+      release: kube-prometheus-stack
