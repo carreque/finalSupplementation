@@ -318,8 +318,11 @@ apex DNS record is created by the backend's `aliasRecordsApplicationCreation` sc
 ## Teardown
 
 - **Application** (from `backend/`): `destroyDeployment.bat` / `./destroyDeployment.sh`
-  deletes all images from both ECR repositories and uninstalls the `fp-be` and `fp-ui`
-  Helm releases. (The out-of-band `fp-db-conn` ConfigMap is not removed by Helm.)
+  deletes all images from both ECR repositories, uninstalls the `fp-be` and `fp-ui`
+  Helm releases, and removes the apex + `api.` Route 53 alias records created by
+  `aliasRecordsApplicationCreation` (resolved from `deploy.env`/the hosted zone; skipped
+  with a warning if no zone is found). (The out-of-band `fp-db-conn` ConfigMap is not
+  removed by Helm.)
 - **Infrastructure** (from `infrastructure/`): `tofu destroy -var-file="environments/admin/admin.tfvars"`.
   Ensure `kubectl` and the AWS CLI are on `PATH` — the destroy provisioners use them to
   reap the LBC-managed ALB before the VPC is torn down (see [Possible issues](#possible-issues)
