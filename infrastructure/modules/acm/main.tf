@@ -1,16 +1,12 @@
+# Look up the hosted zone by name only when an explicit ID was not supplied.
 data "aws_route53_zone" "existing" {
-  count        = var.create_hosted_zone ? 0 : 1
+  count        = var.hosted_zone_id == "" ? 1 : 0
   name         = var.domain_name
   private_zone = false
 }
 
-resource "aws_route53_zone" "new" {
-  count = var.create_hosted_zone ? 1 : 0
-  name  = var.domain_name
-}
-
 locals {
-  hosted_zone_id = var.create_hosted_zone ? aws_route53_zone.new[0].zone_id : data.aws_route53_zone.existing[0].zone_id
+  hosted_zone_id = var.hosted_zone_id != "" ? var.hosted_zone_id : data.aws_route53_zone.existing[0].zone_id
 }
 
 resource "aws_acm_certificate" "main" {

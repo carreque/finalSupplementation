@@ -1,7 +1,9 @@
 @echo off
 setlocal
 
-set "DOMAIN=carloscloudengineer.com"
+REM Domain + hosted zone come from the shared ..\deploy.env (DOMAIN, HOSTED_ZONE_ID).
+if exist "..\deploy.env" for /f "usebackq eol=# tokens=1,* delims==" %%a in ("..\deploy.env") do set "%%a=%%b"
+if not defined DOMAIN set "DOMAIN=carloscloudengineer.com"
 set "LB_NAME_PREFIX=k8s-bootcampdev"
 set "AWS_REGION=us-east-1"
 
@@ -21,9 +23,13 @@ aws sts get-caller-identity >nul 2>&1
 if errorlevel 1 goto :auth_failed
 echo AWS authentication successful.
 
+if defined HOSTED_ZONE_ID (
+    echo Using hosted zone ID from deploy.env: %HOSTED_ZONE_ID%
+    goto :have_zone
+)
+
 echo Looking up Route53 hosted zone for %DOMAIN%
 
-set "HOSTED_ZONE_ID="
 for /f "usebackq delims=" %%i in (`aws route53 list-hosted-zones-by-name --dns-name %DOMAIN% --query "HostedZones[?Name=='%DOMAIN%.'].Id | [0]" --output text`) do set "HOSTED_ZONE_ID=%%i"
 
 if not defined HOSTED_ZONE_ID goto :no_zone
@@ -31,6 +37,8 @@ if "%HOSTED_ZONE_ID%"=="None" goto :no_zone
 
 rem strip leading /hostedzone/ from the returned id
 set "HOSTED_ZONE_ID=%HOSTED_ZONE_ID:/hostedzone/=%"
+
+:have_zone
 echo Hosted zone ID: %HOSTED_ZONE_ID%
 
 echo Looking up ELB matching prefix %LB_NAME_PREFIX%

@@ -1,10 +1,10 @@
 # One-time, DESTRUCTIVE reset. Drops and recreates the public schema so the
 # seed job can repopulate a clean data set. Run manually (NOT part of the
-# deploy script), then re-run finalDeployment.bat:
+# deploy script), then re-run finalDeployment.{bat,sh}:
 #   kubectl apply -f kubernetes/bootstrap/rds-reset-job.yaml -n bootcamp
 #   kubectl wait --for=condition=complete --timeout=120s job/rds-reset -n bootcamp
 # Requires the fp-be service account and the fp-db-conn configmap to exist
-# (both are created by a finalDeployment.bat run).
+# (both are created by a finalDeployment.{bat,sh} run).
 apiVersion: batch/v1
 kind: Job
 metadata:

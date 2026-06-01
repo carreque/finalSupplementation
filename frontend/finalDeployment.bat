@@ -16,7 +16,11 @@ set "IMAGE_TAG=latest"
 set "EKS_CLUSTER=final-supplementation-eks"
 set "RELEASE=fp-ui"
 
-set "CERT_DOMAIN=carloscloudengineer.com"
+REM Domain comes from the shared ..\deploy.env (DOMAIN). Falls back to the
+REM reference domain if the file or value is absent.
+if exist "..\deploy.env" for /f "usebackq eol=# tokens=1,* delims==" %%a in ("..\deploy.env") do set "%%a=%%b"
+if not defined DOMAIN set "DOMAIN=carloscloudengineer.com"
+set "CERT_DOMAIN=%DOMAIN%"
 set "DEV_VALUES=kubernetes\values\dev.yaml"
 
 REM ===== Step 0: Prompt for AWS credentials and authenticate =====
@@ -57,6 +61,12 @@ powershell -NoProfile -Command "(Get-Content %DEV_VALUES%) -replace '^(\s*certif
 echo Updating ingress host to %CERT_DOMAIN% in %DEV_VALUES%
 
 powershell -NoProfile -Command "(Get-Content %DEV_VALUES%) -replace '^(\s*host:\s*).*', '${1}\"%CERT_DOMAIN%\"' | Set-Content %DEV_VALUES% -Encoding utf8"
+
+REM ===== Step 1b: Bake the domain into the frontend source (compiled into the image) =====
+echo Injecting domain into frontend build config (api.%CERT_DOMAIN%)
+
+powershell -NoProfile -Command "(Get-Content src\environments\environment.ts) -replace '(apiBaseUrl:\s*'')[^'']*('')', '${1}https://api.%CERT_DOMAIN%${2}' | Set-Content src\environments\environment.ts -Encoding utf8"
+powershell -NoProfile -Command "(Get-Content src\server.ts) -replace '(const allowedHost = '')[^'']*('')', '${1}%CERT_DOMAIN%${2}' | Set-Content src\server.ts -Encoding utf8"
 
 REM ===== Step 2: Build and push the image to ECR =====
 echo Login to ECR

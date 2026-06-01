@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
-DOMAIN="carloscloudengineer.com"
+# Domain + hosted zone come from the shared ../deploy.env (DOMAIN, HOSTED_ZONE_ID).
+if [ -f ../deploy.env ]; then set -a; . ../deploy.env; set +a; fi
+DOMAIN="${DOMAIN:-carloscloudengineer.com}"
 LB_NAME_PREFIX="k8s-bootcampdev"
 AWS_REGION="us-east-1"
 
@@ -19,19 +21,23 @@ if ! aws sts get-caller-identity >/dev/null 2>&1; then
 fi
 echo "AWS authentication successful."
 
-echo "Looking up Route53 hosted zone for $DOMAIN"
+if [ -n "${HOSTED_ZONE_ID:-}" ]; then
+    echo "Using hosted zone ID from deploy.env: $HOSTED_ZONE_ID"
+else
+    echo "Looking up Route53 hosted zone for $DOMAIN"
 
-HOSTED_ZONE_ID=$(aws route53 list-hosted-zones-by-name \
-    --dns-name "$DOMAIN" \
-    --query "HostedZones[?Name=='$DOMAIN.'].Id | [0]" \
-    --output text)
+    HOSTED_ZONE_ID=$(aws route53 list-hosted-zones-by-name \
+        --dns-name "$DOMAIN" \
+        --query "HostedZones[?Name=='$DOMAIN.'].Id | [0]" \
+        --output text)
 
-if [ -z "$HOSTED_ZONE_ID" ] || [ "$HOSTED_ZONE_ID" = "None" ]; then
-    echo "ERROR: Hosted zone for $DOMAIN not found"
-    exit 1
+    if [ -z "$HOSTED_ZONE_ID" ] || [ "$HOSTED_ZONE_ID" = "None" ]; then
+        echo "ERROR: Hosted zone for $DOMAIN not found"
+        exit 1
+    fi
+
+    HOSTED_ZONE_ID="${HOSTED_ZONE_ID#/hostedzone/}"
 fi
-
-HOSTED_ZONE_ID="${HOSTED_ZONE_ID#/hostedzone/}"
 echo "Hosted zone ID: $HOSTED_ZONE_ID"
 
 echo "Looking up ELB matching prefix $LB_NAME_PREFIX"

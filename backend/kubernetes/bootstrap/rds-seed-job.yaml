@@ -17,7 +17,7 @@ spec:
       # Reuse the app's IRSA role. masterUsername now authenticates via IAM only
       # (the rds_iam grant disables password auth), and this role has rds-db:connect.
       serviceAccountName: fp-be
-      # Connection params come from the fp-db-conn configmap created by finalDeployment.bat
+      # Connection params come from the fp-db-conn configmap created by finalDeployment.{bat,sh}
       # (built from the live RDS endpoint). The password is an IAM auth token generated at runtime.
       volumes:
         - name: seed

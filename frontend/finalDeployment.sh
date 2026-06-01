@@ -16,7 +16,10 @@ IMAGE_TAG="latest"
 EKS_CLUSTER="final-supplementation-eks"
 RELEASE="fp-ui"
 
-CERT_DOMAIN="carloscloudengineer.com"
+# Domain comes from the shared ../deploy.env (DOMAIN). Falls back to the
+# reference domain if the file or value is absent.
+if [ -f ../deploy.env ]; then set -a; . ../deploy.env; set +a; fi
+CERT_DOMAIN="${DOMAIN:-carloscloudengineer.com}"
 DEV_VALUES="kubernetes/values/dev.yaml"
 
 # ===== Step 0: Prompt for AWS credentials and authenticate =====
@@ -57,6 +60,12 @@ sed -i -E "s|^([[:space:]]*certificateArn:[[:space:]]*).*|\1\"${CERT_ARN}\"|" "$
 echo "Updating ingress host to ${CERT_DOMAIN} in ${DEV_VALUES}"
 
 sed -i -E "s|^([[:space:]]*host:[[:space:]]*).*|\1\"${CERT_DOMAIN}\"|" "${DEV_VALUES}"
+
+# ===== Step 1b: Bake the domain into the frontend source (compiled into the image) =====
+echo "Injecting domain into frontend build config (api.${CERT_DOMAIN})"
+
+sed -i -E "s|(apiBaseUrl:[[:space:]]*')[^']*(')|\1https://api.${CERT_DOMAIN}\2|" src/environments/environment.ts
+sed -i -E "s|(const allowedHost = ')[^']*(')|\1${CERT_DOMAIN}\2|" src/server.ts
 
 # ===== Step 2: Build and push the image to ECR =====
 echo "Login to ECR"

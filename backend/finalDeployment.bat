@@ -29,7 +29,11 @@ set "SQS_QUEUE_NAME=payment-process-sqs.fifo"
 set "PROPS_FILE=src\main\resources\application.properties"
 set "PROPERTY_KEY=aws.sqs.queue-url"
 
-set "CERT_DOMAIN=carloscloudengineer.com"
+REM Domain comes from the shared ..\deploy.env (DOMAIN). Falls back to the
+REM reference domain if the file or value is absent.
+if exist "..\deploy.env" for /f "usebackq eol=# tokens=1,* delims==" %%a in ("..\deploy.env") do set "%%a=%%b"
+if not defined DOMAIN set "DOMAIN=carloscloudengineer.com"
+set "CERT_DOMAIN=%DOMAIN%"
 set "DEV_VALUES=kubernetes\values\dev.yaml"
 
 REM ===== Step 0: Prompt for AWS credentials and authenticate =====

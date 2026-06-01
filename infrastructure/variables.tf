@@ -39,13 +39,13 @@ variable "admin_iam_principal_arns" {
 }
 
 variable "domain_name" {
-  description = "Root domain used for the ACM certificate and Route53 hosted zone"
+  description = "Root domain used for the ACM certificate and the ingress host. The evaluator sets this to the domain they own."
   type        = string
   default     = "carloscloudengineer.com"
 }
 
-variable "create_hosted_zone" {
-  description = "Set to true to create a new Route53 hosted zone for domain_name; false to look up an existing one"
-  type        = bool
-  default     = false
+variable "hosted_zone_id" {
+  description = "ID of an existing Route53 hosted zone for domain_name (e.g. Z0123456789ABCDEFGHIJ). The evaluator supplies their own zone here. If left empty, the zone is looked up by domain_name instead."
+  type        = string
+  default     = ""
 }

@@ -12,15 +12,12 @@ grafana_admin_password=""
 
 # EKS cluster-admin principals. Leave unset to grant the reference deployment's
 # carlos user + SSO admin role in the authenticated account; set to deploy into
-# a different account whose principals differ.
+# a different account whose principals differ. It allows to apply kubectl commands against the cluster. 
 # admin_iam_principal_arns = [
 #   "arn:aws:iam::123456789012:role/MyAdminRole",
 #   "arn:aws:iam::123456789012:user/me",
 # ]
 
-# Domain for the ACM certificate and Route53 hosted zone (defaults to
-# carloscloudengineer.com). Set create_hosted_zone=true to create a new zone for
-# a domain you don't yet host in this account, then point your registrar at its
-# nameservers.
-# domain_name        = "example.com"
-# create_hosted_zone = false
+#ACM
+domain_name    = ""
+hosted_zone_id = ""

@@ -4,3 +4,9 @@ frontend/node_modules/
 # Backend
 backend/target/
 *.mp4
+
+# Terraform / OpenTofu
+**/.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl

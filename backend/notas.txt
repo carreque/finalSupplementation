@@ -1,3 +1,0 @@
-- Para acceder a alertmanager: kubectl port-forward svc/kube-prometheus-stack-alertmanager 9093:9093 -n monitoring
-- Para acceder a prometheus: kubectl port-forward svc/kube-prometheus-stack-prometheus 9090:9090 -n monitoring
-- Para acceder a grafana: kubectl get ingress -n monitoring -> pillar la address

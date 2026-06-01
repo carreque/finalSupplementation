@@ -19,12 +19,19 @@ RDS_INSTANCE_ID="final-supplementation"
 RDS_DATABASE="final_supplementation"
 BOOTSTRAP_SECRET="rds-bootstrap-credentials"
 BOOTSTRAP_JOB="rds-bootstrap"
+SEED_JOB="rds-seed"
+SEED_CONFIGMAP="fp-seed"
+DATA_SQL="src/main/resources/data.sql"
+DB_CONN_CONFIGMAP="fp-db-conn"
 
 SQS_QUEUE_NAME="payment-process-sqs.fifo"
 PROPS_FILE="src/main/resources/application.properties"
 PROPERTY_KEY="aws.sqs.queue-url"
 
-CERT_DOMAIN="carloscloudengineer.com"
+# Domain comes from the shared ../deploy.env (DOMAIN). Falls back to the
+# reference domain if the file or value is absent.
+if [ -f ../deploy.env ]; then set -a; . ../deploy.env; set +a; fi
+CERT_DOMAIN="${DOMAIN:-carloscloudengineer.com}"
 DEV_VALUES="kubernetes/values/dev.yaml"
 
 # ===== Step 0: Prompt for AWS credentials and authenticate =====
@@ -176,6 +183,19 @@ kubectl create secret generic "$BOOTSTRAP_SECRET" \
     --from-literal=PGSSLMODE="require" \
     --dry-run=client -o yaml | kubectl apply -f -
 
+# Persistent, non-secret DB connection params for the IAM-auth jobs (seed/reset).
+# Built from the live RDS endpoint so the job YAMLs never hardcode it. Kept across runs
+# so the manual reset job can run any time after a deploy.
+kubectl create configmap "$DB_CONN_CONFIGMAP" \
+    --namespace "$NAMESPACE" \
+    --from-literal=PGHOST="$RDS_ENDPOINT" \
+    --from-literal=PGPORT="5432" \
+    --from-literal=PGDATABASE="$RDS_DATABASE" \
+    --from-literal=PGUSER="$DB_USERNAME" \
+    --from-literal=PGSSLMODE="require" \
+    --from-literal=AWS_REGION="$AWS_REGION" \
+    --dry-run=client -o yaml | kubectl apply -f -
+
 kubectl delete job "$BOOTSTRAP_JOB" -n "$NAMESPACE" --ignore-not-found
 kubectl apply -f ./kubernetes/bootstrap/rds-bootstrap-job.yaml -n "$NAMESPACE"
 
@@ -215,5 +235,33 @@ else
         -f ./kubernetes/values/dev.yaml \
         -n "$NAMESPACE"
 fi
+
+# ===== Step 8: Seed the database once (after the schema exists) =====
+# App pods create the schema via ddl-auto=update; they no longer seed (sql.init.mode=never).
+# Seeding runs here as a single writer so the 2 replicas cannot race on data.sql.
+echo "Waiting for the deployment to become available"
+if ! kubectl rollout status deployment/"$RELEASE" -n "$NAMESPACE" --timeout=300s; then
+    echo "ERROR: Deployment $RELEASE did not become available. Skipping seed. Check pod logs:"
+    kubectl get pods -n "$NAMESPACE" -l app="$RELEASE"
+    exit 1
+fi
+
+echo "Publishing data.sql as configmap $SEED_CONFIGMAP"
+kubectl create configmap "$SEED_CONFIGMAP" --from-file=data.sql="$DATA_SQL" -n "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+
+echo "Running seed job $SEED_JOB"
+kubectl delete job "$SEED_JOB" -n "$NAMESPACE" --ignore-not-found
+kubectl apply -f ./kubernetes/bootstrap/rds-seed-job.yaml -n "$NAMESPACE"
+
+if kubectl wait --for=condition=complete --timeout=180s "job/$SEED_JOB" -n "$NAMESPACE"; then
+    kubectl logs -n "$NAMESPACE" "job/$SEED_JOB" --tail=20 || true
+else
+    echo "WARNING: seed job did not report completion. Logs:"
+    kubectl logs -n "$NAMESPACE" "job/$SEED_JOB" --tail=200 || true
+fi
+
+echo "Cleaning up seed resources"
+kubectl delete job "$SEED_JOB" -n "$NAMESPACE" --ignore-not-found
+kubectl delete configmap "$SEED_CONFIGMAP" -n "$NAMESPACE" --ignore-not-found
 
 echo "Deployment complete."

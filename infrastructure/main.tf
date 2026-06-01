@@ -68,9 +68,9 @@ module "irsa" {
 }
 
 module "acm" {
-  source             = "./modules/acm"
-  domain_name        = var.domain_name
-  create_hosted_zone = var.create_hosted_zone
+  source         = "./modules/acm"
+  domain_name    = var.domain_name
+  hosted_zone_id = var.hosted_zone_id
 }
 
 module "alb_controller" {

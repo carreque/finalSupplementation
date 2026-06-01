@@ -19,5 +19,5 @@ autoscaling:
 
 ingress:
   host: "carloscloudengineer.com"
-  certificateArn: "arn:aws:acm:us-east-1:590184028094:certificate/ed9b6c2a-7d40-4901-9284-a57ff0ab6c75"
+  certificateArn: "arn:aws:acm:us-east-1:590184028094:certificate/9f007470-a9b2-4a5a-b9ae-4abd3d0f75ea"
   groupName: bootcamp-dev
