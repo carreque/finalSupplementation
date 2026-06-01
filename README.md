@@ -163,6 +163,8 @@ These have no default and must be supplied at plan/apply time:
 | `alertmanager_smtp_to` | Recipient address for Alertmanager emails |
 | `alertmanager_smtp_password` | Gmail **App Password** for SMTP (sensitive) |
 
+To learn about how to create a SMTP password check this video: https://www.youtube.com/watch?v=ZfEK3WP73eY
+
 Create a `terraform.tfvars` in `infrastructure/` (do **not** commit it — it holds secrets):
 
 ```hcl
